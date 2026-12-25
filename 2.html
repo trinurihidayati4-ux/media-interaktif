@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Membangun Sikap Disiplin Siswa melalui Permainan Edukatif Digital</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Nunito & Plus Jakarta Sans (Ramah anak SMP & sangat terbaca) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Nunito', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              blue: '#2563EB',
+              sky: '#38BDF8',
+              indigo: '#4F46E5',
+              amber: '#F59E0B',
+              emerald: '#10B981',
+              rose: '#F43F5E',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Animasi Halus Kustom */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes bounceJoy {
+      0%, 100% { transform: translateY(0) scale(1); }
+      30% { transform: translateY(-10px) scale(1.04); }
+      60% { transform: translateY(-4px) scale(0.98); }
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
+    .animate-float { animation: floatSlow 3.5s ease-in-out infinite; }
+    .animate-pop { animation: popIn 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .animate-joy { animation: bounceJoy 0.7s ease-in-out; }
+    .bg-pattern {
+      background-color: #f0f9ff;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(56, 189, 248, 0.18) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(245, 158, 11, 0.15) 0px, transparent 45%),
+        radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.15) 0px, transparent 50%),
+        radial-gradient(at 0% 100%, rgba(99, 102, 241, 0.12) 0px, transparent 50%);
+    }
+    .confetti-piece {
+      position: fixed;
+      top: -20px;
+      width: 10px;
+      height: 16px;
+      border-radius: 3px;
+      z-index: 999;
+      pointer-events: none;
+      animation: confettiFall linear forwards;
+    }
+    /* Custom scrollbar lembut */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #e0f2fe; }
+    ::-webkit-scrollbar-thumb { background: #60a5fa; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #2563eb; }
+  </style>
+</head>
+<body class="bg-pattern font-sans text-slate-800 min-h-screen flex flex-col selection:bg-sky-200 selection:text-blue-900">
+
+  <!-- Container Konfeti -->
+  <div id="confetti-container" aria-hidden="true"></div>
+
+  <!-- Toast / Notifikasi Status Penyimpanan & Pesan Sistem (Tanpa alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
+
+  <!-- HEADER & NAVIGASI -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-sky-100 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-2">
+        <!-- Logo & Judul Pendek -->
+        <button onclick="navigateTo('beranda')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-sky-400 flex items-center justify-center text-white shadow-md shadow-blue-200 group-hover:scale-105 transition">
+            <!-- Ikon Perisai Disiplin -->
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2l7 4v6c0 5-3.5 9.74-7 11-3.5-1.26-7-6-7-11V6l7-4z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+          </div>
+          <div class="leading-tight hidden sm:block">
+            <div class="font-display font-extrabold text-blue-900 text-sm md:text-base">Sikap Disiplin SMP</div>
+            <div class="text-[11px] font-medium text-sky-600">Pendidikan Pancasila Kelas 7</div>
+          </div>
+        </button>
+
+        <!-- Menu Desktop -->
+        <nav class="hidden lg:flex items-center gap-1" id="desktop-nav" aria-label="Menu Utama">
+          <!-- Diisi via JS agar status aktif selalu sinkron -->
+        </nav>
+
+        <!-- Kontrol Kanan: Nama Pemain + Tombol Musik ON/OFF + Tombol Menu Mobile -->
+        <div class="flex items-center gap-2">
+          <!-- Badge Pemain Aktif -->
+          <div id="active-player-badge" class="hidden sm:flex items-center gap-1.5 bg-sky-50 border border-sky-200 text-blue-800 px-3 py-1.5 rounded-full text-xs font-bold">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="header-player-name" class="truncate max-w-[110px]">Tamu</span>
+          </div>
+
+          <!-- Tombol Musik ON/OFF -->
+          <button id="music-toggle-btn" onclick="toggleMusic()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold transition shadow-sm" title="Nyalakan/Matikan Musik Latar">
+            <span id="music-icon">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
+            </span>
+            <span id="music-label" class="hidden md:inline">Musik: OFF</span>
+          </button>
+
+          <!-- Tombol Hamburger Mobile -->
+          <button onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700" aria-label="Buka Menu">
+            <svg id="mobile-menu-icon" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="4" y1="7" x2="20" y2="7"/>
+              <line x1="4" y1="12" x2="20" y2="12"/>
+              <line x1="4" y1="17" x2="20" y2="17"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dropdown Menu Mobile -->
+      <div id="mobile-nav" class="hidden lg:hidden pb-3 pt-1 border-t border-sky-100">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5" id="mobile-nav-items"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- KONTEN UTAMA -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- ==================== 1. BERANDA ==================== -->
+    <section id="page-beranda" class="page-section animate-pop">
+      <div class="bg-white/95 rounded-3xl shadow-xl shadow-sky-100 border border-sky-100 overflow-hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center p-6 sm:p-10 lg:p-12">
+          <!-- Kolom Kiri: Teks, Ajakan, Form Nama & CTA -->
+          <div class="lg:col-span-7 space-y-5">
+            <div class="inline-flex items-center gap-2 bg-amber-100 text-amber-800 font-display font-bold text-xs sm:text-sm px-3.5 py-1.5 rounded-full">
+              <span>✨</span> Media Interaktif & Asesmen Digital • Kelas 7 SMP
+            </div>
+            <h1 class="font-display font-black text-3xl sm:text-4xl lg:text-5xl text-blue-950 leading-tight">
+              Membangun Sikap <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-sky-500">Disiplin Siswa</span> melalui Permainan Edukatif Digital
+            </h1>
+            <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+              Ayo belajar Pendidikan Pancasila dengan cara yang seru! Disiplin dimulai dari kebiasaan kecil setiap hari—datang tepat waktu, menghormati aturan, dan bertanggung jawab di rumah, sekolah, serta masyarakat.
+            </p>
+
+            <!-- Kotak Input Nama Pemain -->
+            <div class="bg-sky-50/80 border-2 border-sky-200 rounded-2xl p-4 sm:p-5 space-y-3">
+              <label for="player-name-input" class="block font-display font-bold text-blue-900 text-sm sm:text-base">
+                Siapa namamu, Pelajar Hebat? <span class="text-rose-500">*</span>
+              </label>
+              <div class="flex flex-col sm:flex-row gap-3">
+                <input
+                  id="player-name-input"
+                  type="text"
+                  maxlength="30"
+                  placeholder="Ketik nama lengkap atau panggilan..."
+                  class="flex-1 px-4 py-3 rounded-xl border-2 border-sky-200 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 outline-none bg-white font-semibold text-slate-800 transition"
+                />
+                <button
+                  onclick="startFromHome()"
+                  class="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-display font-extrabold text-sm sm:text-base shadow-lg shadow-blue-200 active:scale-95 transition flex items-center justify-center gap-2 whitespace-nowrap"
+                >
+                  <span>MULAI BERMAIN</span>
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                </button>
+              </div>
+              <p id="name-error-msg" class="hidden text-xs font-bold text-rose-600">⚠️ Yuk isi namamu terlebih dahulu sebelum mulai bermain atau evaluasi!</p>
+            </div>
+
+            <!-- Akses Cepat -->
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button onclick="navigateTo('tujuan')" class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-sky-300 hover:bg-sky-50 text-slate-700 text-xs sm:text-sm font-bold transition">🎯 Tujuan</button>
+              <button onclick="navigateTo('petunjuk')" class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-sky-300 hover:bg-sky-50 text-slate-700 text-xs sm:text-sm font-bold transition">📘 Petunjuk</button>
+              <button onclick="navigateTo('materi')" class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-sky-300 hover:bg-sky-50 text-slate-700 text-xs sm:text-sm font-bold transition">📚 Materi</button>
+              <button onclick="navigateTo('peringkat')" class="px-4 py-2 rounded-xl bg-white border border-slate-200 hover:border-sky-300 hover:bg-sky-50 text-slate-700 text-xs sm:text-sm font-bold transition">🏆 Peringkat</button>
+            </div>
+          </div>
+
+          <!-- Kolom Kanan: Ilustrasi Sekolah & Karakter Siswa SMP Orisinal -->
+          <div class="lg:col-span-5 flex flex-col items-center justify-center">
+            <div class="relative w-full max-w-sm bg-gradient-to-b from-sky-100 via-blue-50 to-emerald-50 rounded-3xl p-4 border-2 border-sky-200 shadow-inner overflow-hidden">
+              <!-- Latar Belakang Lingkungan Sekolah (SVG) -->
+              <svg viewBox="0 0 360 280" class="w-full h-auto" aria-label="Ilustrasi siswa SMP berseragam putih-biru di lingkungan sekolah">
+                <!-- Langit & Awan -->
+                <circle cx="300" cy="52" r="28" fill="#FDE047" opacity="0.9"/>
+                <g fill="#FFFFFF" opacity="0.92">
+                  <ellipse cx="72" cy="52" rx="28" ry="13"/>
+                  <ellipse cx="95" cy="46" rx="22" ry="12"/>
+                  <ellipse cx="220" cy="42" rx="24" ry="10"/>
+                </g>
+                <!-- Gedung Sekolah -->
+                <rect x="28" y="112" width="304" height="118" rx="8" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2"/>
+                <polygon points="18,118 180,68 342,118" fill="#2563EB"/>
+                <rect x="135" y="102" width="90" height="24" rx="5" fill="#FFFFFF" stroke="#1D4ED8" stroke-width="2"/>
+                <text x="180" y="118" text-anchor="middle" font-size="11" font-weight="800" fill="#1E3A8A" font-family="Nunito, sans-serif">SMP NEGERI</text>
+                <!-- Jendela -->
+                <g fill="#BAE6FD" stroke="#0284C7" stroke-width="2">
+                  <rect x="50" y="138" width="42" height="36" rx="4"/>
+                  <rect x="268" y="138" width="42" height="36" rx="4"/>
+                </g>
+                <!-- Pintu -->
+                <rect x="155" y="160" width="50" height="70" rx="4" fill="#92400E"/>
+                <circle cx="195" cy="198" r="3" fill="#FDE047"/>
+                <!-- Tiang Bendera Merah Putih -->
+                <rect x="108" y="72" width="4" height="158" fill="#64748B"/>
+                <rect x="112" y="76" width="32" height="10" fill="#EF4444"/>
+                <rect x="112" y="86" width="32" height="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.5"/>
+                <!-- Pohon -->
+                <rect x="14" y="185" width="12" height="45" fill="#78350F"/>
+                <circle cx="20" cy="172" r="24" fill="#10B981"/>
+                <rect x="334" y="185" width="12" height="45" fill="#78350F"/>
+                <circle cx="340" cy="172" r="24" fill="#059669"/>
+                <!-- Rumput & Halaman -->
+                <rect x="0" y="226" width="360" height="54" fill="#34D399"/>
+                <rect x="120" y="226" width="120" height="54" fill="#E2E8F0"/>
+              </svg>
+
+              <!-- Karakter Pemandu Melayang di Depan Sekolah -->
+              <div class="absolute bottom-2 left-1/2 -translate-x-1/2 w-36 sm:w-40 animate-float" id="mascot-home"></div>
+            </div>
+            <div class="mt-3 bg-white border border-sky-200 px-4 py-2 rounded-2xl shadow-sm text-center">
+              <p class="text-xs sm:text-sm font-display font-bold text-blue-900">
+                "Halo! Aku <span class="text-blue-600">Bintang</span>, pemandu belajarmu. Siap jadi pelajar disiplin?"
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. TUJUAN PEMBELAJARAN ==================== -->
+    <section id="page-tujuan" class="page-section hidden animate-pop">
+      <div class="bg-white/95 rounded-3xl shadow-xl shadow-sky-100 border border-sky-100 p-6 sm:p-10">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+          <div>
+            <span class="inline-block bg-indigo-100 text-indigo-700 font-display font-extrabold text-xs px-3 py-1 rounded-full mb-2">TUJUAN PEMBELAJARAN</span>
+            <h2 class="font-display font-black text-2xl sm:text-3xl text-blue-950">Apa yang Akan Kita Capai?</h2>
+            <p class="text-slate-600 text-sm sm:text-base mt-1">Setelah mempelajari materi dan bermain game ini, kamu diharapkan mampu:</p>
+          </div>
+          <div class="w-24 h-24 shrink-0 self-center md:self-auto" id="mascot-tujuan"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Tujuan 1 -->
+          <div class="bg-gradient-to-br from-blue-50 to-sky-50 border-2 border-blue-200 rounded-2xl p-6 hover:-translate-y-1 transition shadow-sm">
+            <div class="w-12 h-12 rounded-2xl bg-blue-600 text-white font-display font-black text-xl flex items-center justify-center mb-4 shadow-md shadow-blue-200">1</div>
+            <h3 class="font-display font-extrabold text-lg text-blue-950 mb-2">Memahami Makna Disiplin</h3>
+            <p class="text-slate-600 text-sm leading-relaxed">
+              Menjelaskan pengertian dan pentingnya sikap disiplin dalam kehidupan sehari-hari serta kaitannya dengan nilai-nilai Pancasila.
+            </p>
+          </div>
+          <!-- Tujuan 2 -->
+          <div class="bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-emerald-200 rounded-2xl p-6 hover:-translate-y-1 transition shadow-sm">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white font-display font-black text-xl flex items-center justify-center mb-4 shadow-md shadow-emerald-200">2</div>
+            <h3 class="font-display font-extrabold text-lg text-emerald-950 mb-2">Membedakan Perilaku</h3>
+            <p class="text-slate-600 text-sm leading-relaxed">
+              Membedakan perilaku disiplin dan tidak disiplin di tiga lingkungan utama: <strong>di rumah</strong>, <strong>di sekolah</strong>, dan <strong>di masyarakat</strong>.
+            </p>
+          </div>
+          <!-- Tujuan 3 -->
+          <div class="bg-gradient-to-br from-amber-50 to-orange-50 border-2 border-amber-200 rounded-2xl p-6 hover:-translate-y-1 transition shadow-sm">
+            <div class="w-12 h-12 rounded-2xl bg-amber-500 text-white font-display font-black text-xl flex items-center justify-center mb-4 shadow-md shadow-amber-200">3</div>
+            <h3 class="font-display font-extrabold text-lg text-amber-950 mb-2">Berkomitmen Menerapkan</h3>
+            <p class="text-slate-600 text-sm leading-relaxed">
+              Menunjukkan komitmen menerapkan sikap disiplin secara sadar melalui refleksi diri dan kebiasaan nyata setiap hari.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-8 flex flex-wrap justify-between gap-3 pt-6 border-t border-slate-100">
+          <button onclick="navigateTo('beranda')" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">← Kembali ke Beranda</button>
+          <button onclick="navigateTo('petunjuk')" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-display font-bold text-sm shadow-md shadow-blue-200 transition">Lihat Petunjuk Bermain →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. PETUNJUK BERMAIN ==================== -->
+    <section id="page-petunjuk" class="page-section hidden animate-pop">
+      <div class="bg-white/95 rounded-3xl shadow-xl shadow-sky-100 border border-sky-100 p-6 sm:p-10">
+        <div class="flex flex-col md:flex-row items-center gap-6 mb-8 bg-sky-50 border border-sky-200 rounded-2xl p-5">
+          <div class="w-28 h-28 shrink-0" id="mascot-petunjuk"></div>
+          <div class="text-center md:text-left">
+            <span class="inline-block bg-blue-100 text-blue-700 font-display font-extrabold text-xs px-3 py-1 rounded-full mb-2">PANDUAN & ATURAN</span>
+            <h2 class="font-display font-black text-2xl sm:text-3xl text-blue-950">Petunjuk Bermain</h2>
+            <p class="text-slate-600 text-sm sm:text-base mt-1">
+              Baca langkah-langkah di bawah ini supaya kamu bisa meraih skor tertinggi dan mengoleksi lencana disiplin!
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="flex gap-4 p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+            <div class="w-11 h-11 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center shrink-0 text-xl">👆</div>
+            <div>
+              <h3 class="font-display font-extrabold text-blue-950">Cara Memilih Jawaban</h3>
+              <p class="text-slate-600 text-sm mt-1">Baca situasi sehari-hari yang muncul, lalu klik/ketuk 1 dari 4 pilihan tindakan yang paling menunjukkan sikap disiplin. Setelah memilih, baca umpan baliknya lalu tekan <strong>LANJUT</strong>.</p>
+            </div>
+          </div>
+
+          <div class="flex gap-4 p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+            <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0 text-xl">⭐</div>
+            <div>
+              <h3 class="font-display font-extrabold text-blue-950">Perolehan Poin & Skor</h3>
+              <p class="text-slate-600 text-sm mt-1">Setiap jawaban <strong>benar mendapat 10 poin</strong>, dan jawaban <strong>salah atau kehabisan waktu mendapat 0 poin</strong>. Total ada 15 soal (skor maksimal 150 poin).</p>
+            </div>
+          </div>
+
+          <div class="flex gap-4 p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+            <div class="w-11 h-11 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 text-xl">⏱️</div>
+            <div>
+              <h3 class="font-display font-extrabold text-blue-950">Batas Waktu 30 Detik</h3>
+              <p class="text-slate-600 text-sm mt-1">Setiap soal memiliki batas waktu <strong>30 detik</strong>. Waktu akan otomatis berhenti (<em>pause</em>) saat kamu membaca umpan balik agar kamu bisa belajar dengan nyaman.</p>
+            </div>
+          </div>
+
+          <div class="flex gap-4 p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+            <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 text-xl">🔓</div>
+            <div>
+              <h3 class="font-display font-extrabold text-blue-950">Syarat Naik Level</h3>
+              <p class="text-slate-600 text-sm mt-1">Ada 3 level bertahap: <strong>Level 1 (Rumah)</strong>, <strong>Level 2 (Sekolah)</strong>, dan <strong>Level 3 (Masyarakat)</strong>. Selesaikan level sebelumnya untuk membuka level berikutnya!</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-8 flex flex-wrap justify-between gap-3 pt-6 border-t border-slate-100">
+          <button onclick="navigateTo('tujuan')" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">← Tujuan</button>
+          <button onclick="navigateTo('materi')" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-display font-bold text-sm shadow-md shadow-emerald-200 transition">Pelajari Materi Dulu →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. MATERI (SLIDE INTERAKTIF) ==================== -->
+    <section id="page-materi" class="page-section hidden animate-pop">
+      <div class="bg-white/95 rounded-3xl shadow-xl shadow-sky-100 border border-sky-100 overflow-hidden">
+        <!-- Header & Indikator Progres Slide -->
+        <div class="bg-gradient-to-r from-blue-600 to-sky-500 p-5 sm:p-6 text-white">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full">Materi Pembelajaran Interaktif</span>
+              <h2 id="slide-counter-title" class="font-display font-black text-xl sm:text-2xl mt-2">Slide 1 dari 5</h2>
+            </div>
+            <div class="flex items-center gap-1.5" id="slide-dots"></div>
+          </div>
+          <div class="w-full h-2.5 bg-white/25 rounded-full overflow-hidden">
+            <div id="slide-progress-bar" class="h-full bg-amber-300 rounded-full transition-all duration-300" style="width: 20%;"></div>
+          </div>
+        </div>
+
+        <!-- Konten Slide -->
+        <div id="slide-content" class="p-6 sm:p-10 min-h-[340px] flex flex-col justify-center"></div>
+
+        <!-- Navigasi Slide -->
+        <div class="bg-slate-50 border-t border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+          <button id="slide-prev-btn" onclick="changeSlide(-1)" class="px-5 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-display font-bold text-sm disabled:opacity-40 disabled:cursor-not-allowed transition">
+            ← SEBELUMNYA
+          </button>
+          <button id="slide-next-btn" onclick="changeSlide(1)" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-display font-bold text-sm shadow-md shadow-blue-200 transition">
+            BERIKUTNYA →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. PERMAINAN ==================== -->
+    <section id="page-permainan" class="page-section hidden animate-pop">
+      <!-- 5A. Pilihan Level -->
+      <div id="game-level-select" class="bg-white/95 rounded-3xl shadow-xl shadow-sky-100 border border-sky-100 p-6 sm:p-10">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="inline-block bg-amber-100 text-amber-800 font-display font-extrabold text-xs px-3 py-1 rounded-full mb-2">PERMAINAN EDUKATIF</span>
+            <h2 class="font-display font-black text-2xl sm:text-3xl text-blue-950">Pilih Level Permainan</h2>
+            <p class="text-slate-600 text-sm mt-1">Selesaikan setiap level (5 soal per level) untuk membuka level berikutnya dan meraih lencana!</p>
+          </div>
+          <div class="bg-sky-50 border border-sky-200 rounded-2xl px-4 py-3 text-right">
+            <div class="text-xs font-bold text-slate-500">Total Skor Permainan</div>
+            <div id="game-total-score-display" class="font-display font-black text-2xl text-blue-600">0 Poin</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5" id="level-cards-container">
+          <!-- Dirender dinamis oleh JS -->
+        </div>
+
+        <div class="mt-8 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div class="text-xs sm:text-sm text-slate-500">
+            Status Lencana: <strong id="current-badge-text" class="text-blue-700">Belum ada lencana</strong>
+          </div>
+          <button onclick="resetCurrentGameProgress()" class="text-xs font-bold text-rose-600 hover:text-rose-700 underline">
+            Mulai Ulang Semua Level
+          </button>
+        </div>
+      </div>
+
+      <!-- 5B. Arena Bermain (Aktif saat level dimainkan) -->
+      <div id="game-arena" class="hidden bg-white/95 rounded-3xl shadow-xl shadow-sky-100 border border-sky-100 overflow-hidden">
+        <!-- Top Bar Arena -->
+        <div class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <button onclick="exitToLevelSelect()" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 transition" title="Kembali ke Pilih Level">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+              </button>
+              <div>
+                <div id="arena-level-name" class="font-display font-extrabold text-sm sm:text-base">Level 1: Disiplin di Rumah</div>
+                <div id="arena-question-progress" class="text-xs text-sky-100 font-semibold">Soal 1 dari 5</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <!-- Skor Real-time -->
+              <div class="bg-white/15 px-3.5 py-1.5 rounded-xl text-center">
+                <div class="text-[10px] uppercase tracking-wider text-sky-100 font-bold">Skor</div>
+                <div id="arena-score" class="font-display font-black text-lg leading-none">0</div>
+              </div>
+              <!-- Timer -->
+              <div id="timer-badge" class="bg-amber-400 text-amber-950 px-3.5 py-1.5 rounded-xl text-center min-w-[68px] transition-colors">
+                <div class="text-[10px] uppercase tracking-wider font-extrabold">Waktu</div>
+                <div id="arena-timer-text" class="font-display font-black text-lg leading-none">30s</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Progress Bar Timer Visual -->
+          <div class="w-full h-2 bg-white/25 rounded-full overflow-hidden mt-3">
+            <div id="arena-timer-bar" class="h-full bg-amber-300 rounded-full transition-all duration-1000 linear" style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <!-- Konten Soal & Karakter -->
+        <div class="p-5 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Kolom Karakter Pemandu -->
+          <div class="lg:col-span-4 flex flex-row lg:flex-col items-center gap-4 bg-sky-50/80 border border-sky-200 rounded-2xl p-4">
+            <div id="mascot-game" class="w-24 h-24 sm:w-32 sm:h-32 shrink-0"></div>
+            <div class="text-left lg:text-center">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-blue-600 mb-1">Pemandu Bintang</div>
+              <p id="mascot-game-speech" class="text-xs sm:text-sm font-semibold text-slate-700 leading-relaxed">
+                "Baca situasinya baik-baik ya! Pilih tindakan yang paling disiplin sebelum waktu habis."
+              </p>
+            </div>
+          </div>
+
+          <!-- Kolom Soal & Pilihan -->
+          <div class="lg:col-span-8 space-y-5">
+            <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-5">
+              <span class="inline-block text-[11px] font-extrabold uppercase tracking-wider bg-blue-100 text-blue-700 px-2.5 py-1 rounded-full mb-2">Situasi Sehari-hari</span>
+              <p id="arena-question-text" class="font-display font-bold text-lg sm:text-xl text-blue-950 leading-snug"></p>
+            </div>
+
+            <!-- 4 Pilihan Jawaban -->
+            <div id="arena-options" class="grid grid-cols-1 gap-3"></div>
+
+            <!-- Kotak Umpan Balik (Muncul setelah menjawab / waktu habis) -->
+            <div id="arena-feedback" class="hidden rounded-2xl p-5 border-2 animate-pop">
+              <div class="flex items-start gap-3">
+                <div id="feedback-icon" class="text-2xl shrink-0"></div>
+                <div class="flex-1">
+                  <h4 id="feedback-title" class="font-display font-black text-lg"></h4>
+                  <p id="feedback-text" class="text-sm mt-1 leading-relaxed"></p>
+                </div>
+              </div>
+              <div class="mt-4 flex justify-end">
+                <button onclick="nextGameQuestion()" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-display font-extrabold text-sm shadow-md transition">
+                  LANJUT →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5C. Ringkasan Hasil Level / Akhir Permainan -->
+      <div id="game-summary" class="hidden bg-white/95 rounded-3xl shadow-xl shadow-sky-100 border border-sky-100 p-6 sm:p-10 text-center">
+        <div class="max-w-lg mx-auto space-y-5">
+          <div id="summary-mascot" class="w-32 h-32 mx-auto"></div>
+          <div>
+            <span id="summary-badge-pill" class="inline-block px-4 py-1.5 rounded-full font-display font-extrabold text-xs sm:text-sm bg-amber-100 text-amber-800 mb-2"></span>
+            <h2 id="summary-title" class="font-display font-black text-2xl sm:text-3xl text-blue-950"></h2>
+            <p id="summary-subtitle" class="text-slate-600 text-sm sm:text-base mt-2"></p>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4">
+              <div class="text-xs font-bold text-blue-600">Skor Level</div>
+              <div id="summary-score" class="font-display font-black text-2xl text-blue-900">0</div>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4">
+              <div class="text-xs font-bold text-emerald-600">Benar</div>
+              <div id="summary-correct" class="font-display font-black text-2xl text-emerald-700">0</div>
+            </div>
+            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4">
+              <div class="text-xs font-bold text-rose-600">Salah</div>
+              <div id="summary-wrong" class="font-display font-black text-2xl text-rose-700">0</div>
+            </div>
+          </div>
+
+          <!-- Lencana Reward -->
+          <div id="summary-reward-box" class="hidden bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-50 border-2 border-amber-300 rounded-2xl p-5">
+            <div class="text-4xl mb-1" id="summary-reward-icon">🏆</div>
+            <div class="font-display font-black text-amber-900 text-lg" id="summary-reward-name"></div>
+            <div class="text-xs text-amber-700 mt-1" id="summary-reward-desc"></div>
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-3 pt-2">
+            <button onclick="replayCurrentLevel()" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-display font-bold text-sm transition">
+              🔄 Ulangi Level Ini
+            </button>
+            <button id="summary-next-btn" onclick="goNextLevelOrEval()" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-display font-extrabold text-sm shadow-md shadow-blue-200 transition">
+              Kembali ke Level →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 6. EVALUASI & REFLEKSI ==================== -->
+    <section id="page-evaluasi" class="page-section hidden animate-pop">
+      <div class="bg-white/95 rounded-3xl shadow-xl shadow-sky-100 border border-sky-100 p-6 sm:p-10">
+        <div class="mb-6">
+          <span class="inline-block bg-purple-100 text-purple-700 font-display font-extrabold text-xs px-3 py-1 rounded-full mb-2">ASESMEN & REFLEKSI</span>
+          <h2 class="font-display font-black text-2xl sm:text-3xl text-blue-950">Evaluasi Pembelajaran (10 Soal)</h2>
+          <p class="text-slate-600 text-sm sm:text-base mt-1">
+            Jawablah 10 soal pilihan ganda berikut sesuai materi disiplin, kemudian lengkapi 3 pertanyaan refleksi dirimu.
+          </p>
+        </div>
+
+        <!-- Ringkasan Nilai Evaluasi (tampil setelah dikumpulkan) -->
+        <div id="eval-result-banner" class="hidden mb-8 rounded-2xl p-6 border-2 bg-gradient-to-r from-emerald-50 to-sky-50 border-emerald-300">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h3 class="font-display font-black text-xl text-emerald-900">Evaluasi & Refleksi Berhasil Disimpan! 🎉</h3>
+              <p id="eval-result-desc" class="text-sm text-emerald-800 mt-1"></p>
+            </div>
+            <div class="bg-white rounded-2xl px-5 py-3 border border-emerald-200 text-center shadow-sm">
+              <div class="text-xs font-bold text-slate-500">Nilai Evaluasi</div>
+              <div id="eval-score-number" class="font-display font-black text-3xl text-blue-600">0</div>
+            </div>
+          </div>
+          <p class="text-xs text-slate-600 mt-3">Gulir ke bawah untuk melihat pembahasan setiap soal, atau buka menu <strong>Peringkat</strong> untuk melihat riwayat belajarmu.</p>
+        </div>
+
+        <!-- Daftar 10 Soal Evaluasi -->
+        <form id="eval-form" onsubmit="submitEvaluation(event)" class="space-y-6">
+          <div id="eval-questions-container" class="space-y-5"></div>
+
+          <!-- 3 Pertanyaan Refleksi -->
+          <div class="mt-10 pt-8 border-t-2 border-dashed border-sky-200">
+            <div class="flex items-center gap-2 mb-4">
+              <span class="text-2xl">📝</span>
+              <div>
+                <h3 class="font-display font-black text-xl text-blue-950">Refleksi Diri Pelajar Disiplin</h3>
+                <p class="text-xs sm:text-sm text-slate-600">Jawablah dengan jujur untuk membantu membangun kebiasaan baikmu.</p>
+              </div>
+            </div>
+
+            <div class="space-y-4">
+              <div class="bg-sky-50/70 p-4 rounded-2xl border border-sky-200">
+                <label for="refleksi-1" class="block font-display font-bold text-sm text-blue-950 mb-2">
+                  1. Kebiasaan disiplin apa yang sudah kamu lakukan dengan baik?
+                </label>
+                <textarea id="refleksi-1" rows="2" required placeholder="Contoh: Saya sudah terbiasa bangun pagi dan merapikan tempat tidur sendiri..." class="w-full p-3 rounded-xl border border-sky-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none text-sm bg-white"></textarea>
+              </div>
+
+              <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-200">
+                <label for="refleksi-2" class="block font-display font-bold text-sm text-amber-950 mb-2">
+                  2. Kebiasaan disiplin apa yang masih perlu kamu perbaiki?
+                </label>
+                <textarea id="refleksi-2" rows="2" required placeholder="Contoh: Saya masih sering menunda mengerjakan PR saat pulang sekolah..." class="w-full p-3 rounded-xl border border-amber-200 focus:border-amber-500 focus:ring-2 focus:ring-amber-100 outline-none text-sm bg-white"></textarea>
+              </div>
+
+              <div class="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200">
+                <label for="refleksi-3" class="block font-display font-bold text-sm text-emerald-950 mb-2">
+                  3. Apa rencana perbaikan yang akan kamu lakukan mulai besok?
+                </label>
+                <textarea id="refleksi-3" rows="2" required placeholder="Contoh: Saya akan membuat jadwal belajar setiap pukul 19.00 dan menyiapkan buku di malam hari..." class="w-full p-3 rounded-xl border border-emerald-200 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-sm bg-white"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap justify-end gap-3 pt-4">
+            <button type="submit" id="eval-submit-btn" class="px-8 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-display font-extrabold text-sm sm:text-base shadow-lg shadow-blue-200 transition active:scale-95">
+              💾 Kirim & Simpan Evaluasi
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== 7. PAPAN PERINGKAT & RIWAYAT ==================== -->
+    <section id="page-peringkat" class="page-section hidden animate-pop">
+      <div class="bg-white/95 rounded-3xl shadow-xl shadow-sky-100 border border-sky-100 p-6 sm:p-10 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span class="inline-block bg-amber-100 text-amber-800 font-display font-extrabold text-xs px-3 py-1 rounded-full mb-2">DATA ASLI PEMAIN</span>
+            <h2 class="font-display font-black text-2xl sm:text-3xl text-blue-950">Papan Peringkat & Riwayat</h2>
+            <p class="text-slate-600 text-sm mt-1">Menampilkan skor asli pemain yang tersimpan di perangkat ini (tanpa data contoh/dummy).</p>
+          </div>
+          <button onclick="clearAllLeaderboardData()" class="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
+            Hapus Semua Riwayat
+          </button>
+        </div>
+
+        <!-- Tabel Peringkat -->
+        <div id="leaderboard-container"></div>
+
+        <!-- Modal/Detail Refleksi Pemain -->
+        <div id="reflection-detail-modal" class="hidden bg-sky-50 border-2 border-sky-200 rounded-2xl p-5 sm:p-6 animate-pop">
+          <div class="flex items-start justify-between gap-3 mb-3">
+            <div>
+              <h3 class="font-display font-black text-lg text-blue-950" id="detail-player-title">Detail Refleksi</h3>
+              <p class="text-xs text-slate-500" id="detail-player-meta"></p>
+            </div>
+            <button onclick="document.getElementById('reflection-detail-modal').classList.add('hidden')" class="px-3 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold hover:bg-slate-100">Tutup ✕</button>
+          </div>
+          <div class="space-y-3 text-sm" id="detail-player-body"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="mt-auto bg-white/80 border-t border-sky-100 py-5 px-4 text-center text-xs sm:text-sm text-slate-500">
+    <p class="font-display font-bold text-slate-700">Membangun Sikap Disiplin Siswa melalui Permainan Edukatif Digital</p>
+    <p class="mt-0.5">Media Pembelajaran Interaktif Pendidikan Pancasila Kelas 7 SMP • Data disimpan secara lokal di perangkat Anda</p>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    /*************************************************************************
+     * 1. KONSTANTA, NAVIGASI, & DATA SOAL/MATERI
+     *************************************************************************/
+    const STORAGE_KEY = 'disiplin_smp_players_v1';
+    const NAV_ITEMS = [
+      { id: 'beranda', label: 'Beranda' },
+      { id: 'petunjuk', label: 'Petunjuk' },
+      { id: 'tujuan', label: 'Tujuan' },
+      { id: 'materi', label: 'Materi' },
+      { id: 'permainan', label: 'Permainan' },
+      { id: 'evaluasi', label: 'Evaluasi' },
+      { id: 'peringkat', label: 'Peringkat' },
+    ];
+
+    // Materi Slide Interaktif (5 Slide)
+    const MATERI_SLIDES = [
+      {
+        badge: 'Slide 1 • Pengertian',
+        title: 'Apa Itu Sikap Disiplin?',
+        color: 'from-blue-500 to-sky-400',
+        emoji: '⏰',
+        summary: 'Disiplin adalah sikap patuh, taat, dan tertib terhadap peraturan serta tata tertib yang berlaku dengan penuh kesadaran dan tanggung jawab.',
+        points: [
+          'Disiplin berarti melakukan hal yang benar tepat pada waktunya.',
+          'Bukan karena takut dihukum, tetapi karena kesadaran diri sendiri.',
+          'Membantu hidup kita menjadi lebih teratur, tenang, dan sukses.'
+        ],
+        example: 'Contoh nyata: Bangun pagi sesuai jadwal tanpa harus dibangunkan berkali-kali oleh orang tua.'
+      },
+      {
+        badge: 'Slide 2 • Manfaat',
+        title: 'Mengapa Disiplin Itu Penting?',
+        color: 'from-emerald-500 to-teal-400',
+        emoji: '🌟',
+        summary: 'Sikap disiplin memberikan banyak manfaat luar biasa untuk masa kini dan masa depanmu sebagai pelajar SMP.',
+        points: [
+          'Melatih rasa tanggung jawab dan kemandirian sejak dini.',
+          'Meningkatkan prestasi belajar karena waktu digunakan dengan efektif.',
+          'Menumbuhkan rasa percaya diri dan dipercaya oleh guru maupun teman.',
+          'Menciptakan lingkungan rumah, sekolah, dan masyarakat yang aman dan nyaman.'
+        ],
+        example: 'Contoh nyata: Mengerjakan PR tepat waktu membuatmu siap saat pelajaran besok dimulai.'
+      },
+      {
+        badge: 'Slide 3 • Penerapan Nyata',
+        title: 'Disiplin di Rumah, Sekolah, & Masyarakat',
+        color: 'from-indigo-500 to-blue-500',
+        emoji: '🏫',
+        summary: 'Sikap disiplin dapat kita latih setiap hari di tiga lingkungan utama kehidupan kita:',
+        points: [
+          'Di Rumah: Merapikan tempat tidur, membantu orang tua, belajar rutin, dan tidur tidak larut malam.',
+          'Di Sekolah: Datang tepat waktu, memakai seragam rapi, menaati tata tertib, dan piket kelas.',
+          'Di Masyarakat: Membuang sampah pada tempatnya, menaati rambu lalu lintas, dan menghormati tetangga.'
+        ],
+        example: 'Contoh nyata: Mengantre dengan tertib saat membeli makanan di kantin atau di tempat umum.'
+      },
+      {
+        badge: 'Slide 4 • Dampak Negatif',
+        title: 'Akibat Jika Tidak Disiplin',
+        color: 'from-rose-500 to-orange-400',
+        emoji: '⚠️',
+        summary: 'Kurangnya sikap disiplin tidak hanya merugikan diri sendiri, tetapi juga dapat mengganggu kenyamanan orang lain.',
+        points: [
+          'Sering terlambat sehingga tertinggal pelajaran penting di kelas.',
+          'Tugas menumpuk dan membuat hati merasa cemas atau tergesa-gesa.',
+          'Lingkungan menjadi kotor dan tidak nyaman akibat melanggar aturan kebersihan.',
+          'Sulit dipercaya oleh orang lain dan menghambat tercapainya cita-cita.'
+        ],
+        example: 'Contoh nyata: Menunda belajar hingga larut malam membuat keesokan paginya mengantuk di sekolah.'
+      },
+      {
+        badge: 'Slide 5 • Nilai Pancasila',
+        title: 'Kaitan Disiplin dengan Nilai Pancasila',
+        color: 'from-amber-500 to-yellow-400',
+        emoji: '🇮🇩',
+        summary: 'Sikap disiplin merupakan cerminan nyata dari pengamalan nilai-nilai luhur Pancasila dalam kehidupan berbangsa.',
+        points: [
+          'Sila ke-1: Disiplin beribadah sesuai agama dan kepercayaan masing-masing.',
+          'Sila ke-2: Menghormati hak orang lain dengan tidak mengganggu ketertiban umum.',
+          'Sila ke-3: Menaati aturan bersama demi menjaga persatuan dan kerukunan.',
+          'Sila ke-4 & ke-5: Mematuhi keputusan musyawarah serta bersikap adil dan bertanggung jawab.'
+        ],
+        example: 'Dengan berdisiplin, kamu ikut menjadi pelajar Pancasila yang berkarakter mulia!'
+      }
+    ];
+
+    // Data Game: 3 Level x 5 Soal Unik = 15 Soal Situasi Sehari-hari
+    const GAME_LEVELS = [
+      {
+        id: 1,
+        name: 'Disiplin di Rumah',
+        icon: '🏠',
+        color: 'blue',
+        desc: 'Tantangan kebiasaan disiplin bersama keluarga di rumah.',
+        questions: [
+          {
+            q: 'Jam alarm berbunyi pukul 05.30 pagi untuk bersiap ke sekolah. Apa tindakan paling disiplin yang kamu lakukan?',
+            options: [
+              'Mematikan alarm dan tidur lagi selama 30 menit.',
+              'Segera bangun, merapikan tempat tidur, dan bersiap-siap.',
+              'Menunggu ibu datang membangunkan sampai marah.',
+              'Langsung bermain ponsel di atas kasur.'
+            ],
+            answer: 1,
+            feedback: 'Hebat! Segera bangun dan merapikan tempat tidur adalah bentuk disiplin waktu dan tanggung jawab terhadap diri sendiri.'
+          },
+          {
+            q: 'Saat pulang sekolah, kamu melihat tas dan sepatu berserakan di ruang tamu. Sikap yang tepat adalah...',
+            options: [
+              'Membiarkannya saja agar dirapikan asisten atau orang tua.',
+              'Menaruh sepatu dan tas di rak/tempat yang sudah ditentukan.',
+              'Menendangnya ke kolong meja supaya tidak terlihat.',
+              'Menyalahkan adik karena ruang tamu berantakan.'
+            ],
+            answer: 1,
+            feedback: 'Benar! Meletakkan barang pada tempatnya menjaga kerapian rumah dan melatih kemandirian.'
+          },
+          {
+            q: 'Orang tua sepakat bahwa waktu bermain gawai maksimal pukul 20.00. Pukul 20.00 sudah tiba, padahal kamu sedang seru bermain game. Kamu sebaiknya...',
+            options: [
+              'Melanjutkan bermain diam-diam di bawah selimut.',
+              'Berjanji 5 menit lagi tetapi terus bermain sampai malam.',
+              'Segera menyudahi permainan dan menaruh gawai untuk belajar/istirahat.',
+              'Meminta perpanjangan waktu setiap malam.'
+            ],
+            answer: 2,
+            feedback: 'Keren! Menaati kesepakatan bersama orang tua menunjukkan sikap disiplin dan menghormati aturan rumah.'
+          },
+          {
+            q: 'Kamu memiliki PR Matematika yang harus dikumpulkan lusa. Kapan sebaiknya kamu mengerjakannya?',
+            options: [
+              'Dikerjakan nanti malam sesuai jadwal belajar di rumah.',
+              'Menyalin pekerjaan teman di sekolah besok lusa.',
+              'Menunggu sampai malam terakhir sebelum tidur.',
+              'Tidak usah dikerjakan karena lupa.'
+            ],
+            answer: 0,
+            feedback: 'Tepat sekali! Mengerjakan tugas lebih awal membuat pikiran tenang dan hasil belajarmu maksimal.'
+          },
+          {
+            q: 'Setelah makan malam bersama keluarga, piring kotormu masih ada di meja makan. Apa tindakanmu?',
+            options: [
+              'Langsung pergi menonton TV meninggalkan piring.',
+              'Membawa piring kotor ke tempat cuci piring dan membantunya.',
+              'Membiarkannya menunggu sampai besok pagi.',
+              'Menyuruh kakak yang mencucinya.'
+            ],
+            answer: 1,
+            feedback: 'Mantap! Bertanggung jawab atas barang yang kita pakai adalah ciri pelajar disiplin di rumah.'
+          }
+        ]
+      },
+      {
+        id: 2,
+        name: 'Disiplin di Sekolah',
+        icon: '🏫',
+        color: 'emerald',
+        desc: 'Tantangan tata tertib, waktu, dan kebersihan di lingkungan sekolah.',
+        questions: [
+          {
+            q: 'Bel masuk sekolah berbunyi pukul 07.00. Agar tidak terlambat, sebaiknya kamu...',
+            options: [
+              'Berangkat pukul 06.55 sambil berlari terburu-buru.',
+              'Berangkat lebih awal agar tiba di sekolah 10–15 menit sebelum bel.',
+              'Masuk lewat pintu belakang jika gerbang sudah ditutup.',
+              'Menunggu di warung sampai jam pelajaran kedua.'
+            ],
+            answer: 1,
+            feedback: 'Bagus sekali! Datang lebih awal membuatmu tenang, tidak ketinggalan informasi pagi, dan menghormati aturan sekolah.'
+          },
+          {
+            q: 'Hari ini adalah jadwal piket kelasmu, tetapi temanmu mengajak segera pulang untuk bermain. Apa keputusanmu?',
+            options: [
+              'Ikut pulang dan meninggalkan tugas piket.',
+              'Menyelesaikan tugas piket terlebih dahulu baru pulang bermain.',
+              'Menyapu setengah kelas saja yang penting cepat selesai.',
+              'Menyuruh teman lain menggantikan piketmu.'
+            ],
+            answer: 1,
+            feedback: 'Hebat! Melaksanakan jadwal piket dengan penuh tanggung jawab adalah bentuk disiplin dan kepedulian terhadap kelas.'
+          },
+          {
+            q: 'Saat guru sedang menjelaskan materi di depan kelas, teman sebelahmu mengajak mengobrol. Tindakan yang tepat adalah...',
+            options: [
+              'Menanggapi obrolan agar tidak dianggap sombong.',
+              'Mengajaknya mengobrol dengan suara lebih pelan.',
+              'Menolak dengan sopan dan tetap fokus memperhatikan guru.',
+              'Pura-pura tidur di meja.'
+            ],
+            answer: 2,
+            feedback: 'Tepat! Memperhatikan guru saat mengajar menunjukkan disiplin belajar dan rasa hormat kepada pendidik.'
+          },
+          {
+            q: 'Hari Senin ada upacara bendera, tetapi kamu lupa membawa topi. Sikap disiplin yang seharusnya kamu lakukan untuk mencegahnya adalah...',
+            options: [
+              'Menyiapkan seragam dan atribut lengkap pada Minggu malam.',
+              'Bersembunyi di kamar mandi saat upacara berlangsung.',
+              'Meminjam topi adik kelas secara paksa.',
+              'Tidak memakai seragam yang ditentukan.'
+            ],
+            answer: 0,
+            feedback: 'Benar! Mempersiapkan perlengkapan sejak malam sebelumnya mencegah kelalaian dan melatih kerapian.'
+          },
+          {
+            q: 'Ketika ulangan berlangsung, kamu tidak tahu jawaban nomor 5. Apa tindakan yang mencerminkan disiplin dan kejujuran?',
+            options: [
+              'Mencontek buku catatan di kolong meja.',
+              'Melirik lembar jawaban teman sebelah.',
+              'Tetap berusaha menjawab sendiri dengan jujur sesuai kemampuan.',
+              'Bertanya kepada teman menggunakan kertas kecil.'
+            ],
+            answer: 2,
+            feedback: 'Luar biasa! Disiplin juga berarti jujur dan taat pada aturan ujian tanpa berbuat curang.'
+          }
+        ]
+      },
+      {
+        id: 3,
+        name: 'Disiplin di Masyarakat',
+        icon: '🏘️',
+        color: 'amber',
+        desc: 'Tantangan aturan umum, kebersihan, dan kerukunan di masyarakat.',
+        questions: [
+          {
+            q: 'Kamu sedang berjalan di taman kota sambil minum kemasan plastik, lalu minumannya habis. Kamu tidak langsung melihat tempat sampah di dekatmu. Apa yang kamu lakukan?',
+            options: [
+              'Membuangnya ke selokan agar cepat hilang.',
+              'Meletakkannya di bawah bangku taman.',
+              'Menyimpan bungkus tersebut sampai menemukan tempat sampah.',
+              'Menyelipkannya di balik pot bunga.'
+            ],
+            answer: 2,
+            feedback: 'Hebat! Menjaga kebersihan lingkungan umum dimulai dari disiplin tidak membuang sampah sembarangan.'
+          },
+          {
+            q: 'Saat mengantre membeli tiket atau makanan di tempat umum, ada barisan panjang. Sikapmu adalah...',
+            options: [
+              'Menyerobot ke bagian depan agar cepat dilayani.',
+              'Mengantre dengan tertib di barisan belakang sesuai giliran.',
+              'Menyuruh orang di depan cepat-cepat.',
+              'Mendorong barisan agar bergerak maju.'
+            ],
+            answer: 1,
+            feedback: 'Benar! Budaya mengantre mencerminkan kedisiplinan, kesabaran, dan menghormati hak orang lain.'
+          },
+          {
+            q: 'Ketika bersepeda atau dibonceng orang tua di jalan raya, lampu lalu lintas berwarna merah. Tindakan yang benar adalah...',
+            options: [
+              'Terus melaju karena jalan terlihat sepi.',
+              'Berhenti di belakang garis marka sampai lampu hijau menyala.',
+              'Naik ke trotoar pejalan kaki untuk menerobos.',
+              'Membunyikan klakson terus-menerus.'
+            ],
+            answer: 1,
+            feedback: 'Sangat tepat! Mematuhi rambu lalu lintas menjaga keselamatan diri sendiri dan pengguna jalan lain.'
+          },
+          {
+            q: 'Pada hari Minggu pagi, warga RT mengadakan kerja bakti membersihkan lingkungan sekitar. Sebagai pelajar SMP, sikapmu sebaiknya...',
+            options: [
+              'Ikut membantu sesuai kemampuan dengan penuh semangat.',
+              'Mengunci pintu rumah dan bermain game di kamar.',
+              'Merasa itu hanya urusan orang dewasa.',
+              'Pergi ke luar rumah agar tidak diajak bekerja bakti.'
+            ],
+            answer: 0,
+            feedback: 'Keren! Berpartisipasi dalam kegiatan masyarakat menunjukkan disiplin sosial dan semangat gotong royong Pancasila.'
+          },
+          {
+            q: 'Saat berada di perpustakaan umum atau tempat ibadah, temanmu berbicara dengan suara sangat keras. Apa tindakan bijakmu?',
+            options: [
+              'Ikut berbicara keras supaya terdengar.',
+              'Mengingatkan dengan sopan agar menjaga ketenangan bersama.',
+              'Membiarkannya mengganggu semua orang.',
+              'Memarahi teman tersebut dengan berteriak.'
+            ],
+            answer: 1,
+            feedback: 'Luar biasa! Mengingatkan teman dengan sopan untuk mematuhi aturan tempat umum mencerminkan sikap disiplin yang dewasa.'
+          }
+        ]
+      }
+    ];
+
+    // 10 Soal Evaluasi Pilihan Ganda + Pembahasan
+    const EVAL_QUESTIONS = [
+      {
+        q: 'Pengertian sikap disiplin yang paling tepat adalah...',
+        options: [
+          'Melakukan segala sesuatu sesuka hati sendiri.',
+          'Sikap patuh dan taat terhadap aturan dengan penuh kesadaran.',
+          'Bekerja keras hanya ketika sedang diawasi guru.',
+          'Takut kepada hukuman sehingga terpaksa menurut.'
+        ],
+        answer: 1,
+        explanation: 'Disiplin sejati berasal dari kesadaran diri sendiri untuk menaati aturan dengan penuh tanggung jawab.'
+      },
+      {
+        q: 'Salah satu contoh sikap disiplin di lingkungan rumah adalah...',
+        options: [
+          'Menunda mencuci piring sampai besok pagi.',
+          'Merapikan tempat tidur sendiri setelah bangun pagi.',
+          'Bermain ponsel hingga larut malam saat besok sekolah.',
+          'Meninggalkan mainan berserakan di ruang tamu.'
+        ],
+        answer: 1,
+        explanation: 'Merapikan tempat tidur sendiri melatih kemandirian dan kedisiplinan harian di rumah.'
+      },
+      {
+        q: 'Datang ke sekolah 10 menit sebelum bel masuk berbunyi merupakan bentuk...',
+        options: [
+          'Disiplin waktu di sekolah',
+          'Sikap acuh tak acuh',
+          'Melanggar tata tertib',
+          'Tidak menghargai teman'
+        ],
+        answer: 0,
+        explanation: 'Hadir sebelum bel masuk menunjukkan kedisiplinan dalam mengatur waktu.'
+      },
+      {
+        q: 'Manfaat utama memiliki sikap disiplin bagi seorang pelajar SMP adalah...',
+        options: [
+          'Membuat tugas menjadi semakin menumpuk.',
+          'Membuat waktu belajar teratur dan prestasi meningkat.',
+          'Menyebabkan sering dimarahi oleh guru.',
+          'Membuat kita sulit bergaul dengan teman.'
+        ],
+        answer: 1,
+        explanation: 'Disiplin membantu mengatur waktu secara efektif sehingga belajar lebih optimal.'
+      },
+      {
+        q: 'Akibat yang mungkin terjadi jika seseorang tidak disiplin membuang sampah adalah...',
+        options: [
+          'Lingkungan menjadi lebih bersih dan harum.',
+          'Warga menjadi semakin nyaman.',
+          'Lingkungan kotor dan dapat menimbulkan penyakit atau banjir.',
+          'Menumbuhkan rasa persatuan di masyarakat.'
+        ],
+        answer: 2,
+        explanation: 'Membuang sampah sembarangan merusak kebersihan lingkungan dan merugikan masyarakat.'
+      },
+      {
+        q: 'Ketika lampu lalu lintas berwarna merah di jalan raya, pengendara wajib...',
+        options: [
+          'Mempercepat laju kendaraan.',
+          'Berhenti dengan tertib di belakang garis.',
+          'Mengambil jalur berlawanan.',
+          'Membunyikan klakson agar jalan dibuka.'
+        ],
+        answer: 1,
+        explanation: 'Mematuhi rambu lalu lintas adalah wujud disiplin di masyarakat demi keselamatan bersama.'
+      },
+      {
+        q: 'Disiplin dalam menjalankan ibadah sesuai agama dan kepercayaan masing-masing sesuai dengan nilai Pancasila sila ke...',
+        options: ['Sila ke-1', 'Sila ke-2', 'Sila ke-3', 'Sila ke-4'],
+        answer: 0,
+        explanation: 'Sila pertama Pancasila berbunyi Ketuhanan Yang Maha Esa, termasuk taat beribadah.'
+      },
+      {
+        q: 'Saat sedang mengikuti ulangan di kelas, sikap yang mencerminkan disiplin adalah...',
+        options: [
+          'Bekerja sama dengan teman sebelah.',
+          'Melihat catatan di bawah meja.',
+          'Mengerjakan soal dengan jujur sesuai kemampuan sendiri.',
+          'Membiarkan lembar jawaban kosong.'
+        ],
+        answer: 2,
+        explanation: 'Jujur saat ujian adalah bentuk ketaatan terhadap aturan sekolah dan nilai kejujuran.'
+      },
+      {
+        q: 'Contoh sikap disiplin di masyarakat yang mencerminkan semangat gotong royong adalah...',
+        options: [
+          'Menyerobot antrean di kasir.',
+          'Ikut serta dalam kegiatan kerja bakti lingkungan.',
+          'Memarkir kendaraan di tengah jalan.',
+          'Menyetel musik keras-keras saat malam hari.'
+        ],
+        answer: 1,
+        explanation: 'Kerja bakti menunjukkan kepedulian sosial sekaligus pengamalan nilai persatuan.'
+      },
+      {
+        q: 'Langkah terbaik jika kita masih memiliki kebiasaan disiplin yang kurang baik adalah...',
+        options: [
+          'Menyerah karena sudah terlanjur menjadi kebiasaan.',
+          'Menyalahkan orang lain di sekitar kita.',
+          'Menyadari kekurangan dan membuat rencana perbaikan mulai sekarang.',
+          'Menunggu hingga lulus SMP baru berubah.'
+        ],
+        answer: 2,
+        explanation: 'Refleksi diri dan membuat rencana perbaikan adalah kunci membangun karakter disiplin.'
+      }
+    ];
+
+    /*************************************************************************
+     * 2. STATE APLIKASI
+     *************************************************************************/
+    let currentPlayerName = '';
+    let currentSlideIndex = 0;
+
+    // State Permainan
+    let gameProgress = {
+      unlockedLevel: 1,
+      levelScores: { 1: 0, 2: 0, 3: 0 },
+      completedLevels: { 1: false, 2: false, 3: false }
+    };
+    let activeLevelId = 1;
+    let activeQuestions = [];
+    let activeQuestionIdx = 0;
+    let activeLevelScore = 0;
+    let activeCorrectCount = 0;
+    let activeWrongCount = 0;
+    let timerInterval = null;
+    let timeLeft = 30;
+    let isAnswered = false;
+
+    // State Evaluasi
+    let evalSubmitted = false;
+
+    /*************************************************************************
+     * 3. KARAKTER PEMANDU SVG ORISINAL ("Bintang" - Siswa SMP Putih-Biru)
+     * Ekspresi: 'normal' | 'happy' | 'encourage'
+     *************************************************************************/
+    function getMascotSVG(mood = 'normal') {
+      let eyesAndMouth = '';
+      let extraDecor = '';
+
+      if (mood === 'happy') {
+        // Ekspresi Gembira (Mata melengkung senyum + senyum lebar + bintang)
+        eyesAndMouth = `
+          <path d="M40 50 Q45 43 50 50" stroke="#1E293B" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M70 50 Q75 43 80 50" stroke="#1E293B" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M48 62 Q60 76 72 62 Z" fill="#F43F5E" stroke="#1E293B" stroke-width="2"/>
+          <ellipse cx="36" cy="59" rx="6" ry="3.5" fill="#FDA4AF" opacity="0.8"/>
+          <ellipse cx="84" cy="59" rx="6" ry="3.5" fill="#FDA4AF" opacity="0.8"/>
+        `;
+        extraDecor = `
+          <text x="10" y="34" font-size="16">✨</text>
+          <text x="96" y="34" font-size="16">🌟</text>
+        `;
+      } else if (mood === 'encourage') {
+        // Ekspresi Menyemangati (Mata ramah, senyum kecil penuh semangat)
+        eyesAndMouth = `
+          <circle cx="45" cy="50" r="4.2" fill="#1E293B"/>
+          <circle cx="46.5" cy="48.5" r="1.4" fill="#FFFFFF"/>
+          <circle cx="75" cy="50" r="4.2" fill="#1E293B"/>
+          <circle cx="76.5" cy="48.5" r="1.4" fill="#FFFFFF"/>
+          <path d="M38 41 Q45 38 51 42" stroke="#1E293B" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M69 42 Q75 38 82 41" stroke="#1E293B" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <path d="M51 64 Q60 70 69 64" stroke="#1E293B" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="36" cy="59" rx="5.5" ry="3" fill="#FDA4AF" opacity="0.6"/>
+          <ellipse cx="84" cy="59" rx="5.5" ry="3" fill="#FDA4AF" opacity="0.6"/>
+        `;
+        extraDecor = `<text x="93" y="30" font-size="16">💪</text>`;
+      } else {
+        // Normal / Menyapa
+        eyesAndMouth = `
+          <circle cx="45" cy="50" r="4.5" fill="#1E293B"/>
+          <circle cx="46.5" cy="48.5" r="1.5" fill="#FFFFFF"/>
+          <circle cx="75" cy="50" r="4.5" fill="#1E293B"/>
+          <circle cx="76.5" cy="48.5" r="1.5" fill="#FFFFFF"/>
+          <path d="M50 63 Q60 72 70 63" stroke="#1E293B" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+          <ellipse cx="36" cy="59" rx="5.5" ry="3" fill="#FDA4AF" opacity="0.65"/>
+          <ellipse cx="84" cy="59" rx="5.5" ry="3" fill="#FDA4AF" opacity="0.65"/>
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 120 130" class="w-full h-full drop-shadow-md">
+          ${extraDecor}
+          <!-- Tangan kanan melambai -->
+          <path d="M90 92 Q108 78 104 60" stroke="#FDE68A" stroke-width="9" stroke-linecap="round" fill="none"/>
+          <circle cx="104" cy="58" r="6" fill="#FCD34D"/>
+          <!-- Badan Seragam SMP Putih-Biru -->
+          <path d="M32 86 Q60 76 88 86 L94 124 L26 124 Z" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="2.5" stroke-linejoin="round"/>
+          <!-- Rok/Celana Biru Tua di bagian bawah -->
+          <rect x="28" y="114" width="64" height="12" rx="4" fill="#1D4ED8"/>
+          <!-- Kerah & Dasi Biru -->
+          <polygon points="48,83 60,97 72,83" fill="#2563EB"/>
+          <polygon points="57,92 63,92 65,112 60,117 55,112" fill="#1E40AF"/>
+          <!-- Saku & Lambang OSIS kecil -->
+          <rect x="70" y="96" width="12" height="11" rx="2" fill="#E0F2FE" stroke="#2563EB" stroke-width="1.2"/>
+          <circle cx="76" cy="101.5" r="2.5" fill="#F59E0B"/>
+          <!-- Leher -->
+          <rect x="53" y="74" width="14" height="11" rx="4" fill="#FDE68A"/>
+          <!-- Wajah -->
+          <circle cx="60" cy="50" r="29" fill="#FDE68A" stroke="#D97706" stroke-width="1.8"/>
+          <!-- Telinga -->
+          <circle cx="31" cy="51" r="6" fill="#FCD34D"/>
+          <circle cx="89" cy="51" r="6" fill="#FCD34D"/>
+          <!-- Rambut Pelajar Rapi -->
+          <path d="M30 48 Q28 18 60 18 Q92 18 90 48 Q84 32 70 30 Q58 34 45 29 Q35 32 30 48 Z" fill="#1E293B"/>
+          <path d="M48 21 Q60 27 74 22" stroke="#334155" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <!-- Mata & Mulut Sesuai Ekspresi -->
+          ${eyesAndMouth}
+        </svg>
+      `;
+    }
+
+    function renderAllStaticMascots() {
+      const mHome = document.getElementById('mascot-home');
+      const mTujuan = document.getElementById('mascot-tujuan');
+      const mPetunjuk = document.getElementById('mascot-petunjuk');
+      if (mHome) mHome.innerHTML = getMascotSVG('normal');
+      if (mTujuan) mTujuan.innerHTML = getMascotSVG('happy');
+      if (mPetunjuk) mPetunjuk.innerHTML = getMascotSVG('normal');
+    }
+
+    /*************************************************************************
+     * 4. AUDIO & EFEK SUARA (Web Audio API — Tanpa File Eksternal)
+     *************************************************************************/
+    let audioCtx = null;
+    let musicOn = false;
+    let musicLoopTimer = null
